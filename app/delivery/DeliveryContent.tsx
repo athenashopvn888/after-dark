@@ -9,6 +9,7 @@ import AfterDarkWebChat from "./AfterDarkWebChat";
 import menu from "./delivery-menu.json";
 import styles from "./delivery.module.css";
 import { deliveryTierRanges, tierRangeText } from "../lib/tierPriceRanges";
+import { readDeliveryLastGood, rememberDeliveryMenu, resolveDeliveryCatalog, type DeliveryCatalogProduct } from "../lib/deliveryCatalog";
 import NearMeFaq from "../components/NearMeFaq";
 import nearMeFaq from "../lib/nearMeFaq.json";
 
@@ -19,6 +20,11 @@ type Product = { publicProductId: string; name: string; tier: Tier; category: st
 type Filter = "ALL" | Tier;
 
 const fallbackProducts = menu.products as Product[];
+
+function menuFrom(products: DeliveryCatalogProduct[] | undefined): Product[] {
+  if (!products || products.length === 0) return fallbackProducts;
+  return products as Product[];
+}
 const filters: Filter[] = ["ALL", "Exotics", "CRAFTS", "BC Premium", "Budget", "SHREDS"];
 const tierOrder: Tier[] = ["Exotics", "CRAFTS", "BC Premium", "Budget", "SHREDS"];
 
@@ -56,8 +62,8 @@ function ProductPricing({ product }: { product: Product }) {
   </div>;
 }
 
-export default function DeliveryContent() {
-  const [products, setProducts] = useState<Product[]>(fallbackProducts);
+export default function DeliveryContent({ initialProducts }: { initialProducts?: DeliveryCatalogProduct[] }) {
+  const [products, setProducts] = useState<Product[]>(() => menuFrom(initialProducts));
   const [filter, setFilter] = useState<Filter>("ALL");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Product | null>(null);
@@ -78,14 +84,30 @@ export default function DeliveryContent() {
 
   useEffect(() => {
     const controller = new AbortController();
+    let canceled = false;
+    const apply = (status: number, data: Record<string, unknown> | null) => {
+      if (canceled) return;
+      const decided = resolveDeliveryCatalog({ status, data, storeId: "MJ01", saved: readDeliveryLastGood(), snapshot: fallbackProducts });
+      if (decided.source === "snapshot") return;
+      if (decided.source === "live") rememberDeliveryMenu(decided.products);
+      setProducts(menuFrom(decided.products));
+    };
     fetch("https://milestone-1-demo.vercel.app/api/catalog?store=MJ01", { signal: controller.signal })
-      .then((response) => response.ok ? response.json() : Promise.reject())
-      .then((payload) => {
-        if (Array.isArray(payload.products) && payload.products.length >= 50 && payload.products.every((product: Product) => product.publicProductId && product.tier && Array.isArray(product.images))) setProducts(payload.products);
+      .then(async (response) => {
+        let data: Record<string, unknown> | null = null;
+        try { data = JSON.parse(await response.text()) as Record<string, unknown>; } catch { data = null; }
+        return { status: response.status, data };
       })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
+      .then(({ status, data }) => apply(status, data))
+      .catch((error: unknown) => {
+        if (canceled || (error instanceof Error && error.name === "AbortError")) return;
+        apply(0, null);
+      });
+    return () => {
+      canceled = true;
+      controller.abort();
+    };
+  }, [initialProducts]);
 
   useEffect(() => {
     if (!selected) return;
