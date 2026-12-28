@@ -119,6 +119,17 @@
   color: #fff;
 }
 
+.faqItem summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #fff;
+  font-size: 1.02rem;
+}
+
+.faqItem p {
+  margin: 10px 0 0;
+}
+
 .placeList {
   display: grid;
   gap: 12px;
