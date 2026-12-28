@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import styles from "./SixRedLeafTopBanner.module.css";
+import { useSixRedLeafBannerConfig } from "./useSixRedLeafBannerConfig";
 
 const BANNER_ALT = "Native cigarette carton delivery Toronto - Six Red Leaf (Sponsored)";
 
@@ -13,13 +14,15 @@ function isTvBoardPath(pathname: string | null): boolean {
 
 export default function SixRedLeafTopBanner() {
   const pathname = usePathname();
+  const srl = useSixRedLeafBannerConfig();
   if (isTvBoardPath(pathname)) return null;
+  if (!srl.visible) return null;
 
   return (
     <aside className={styles.wrap} data-sixredleaf-top-banner="" aria-label="Sponsored">
       <a
         className={styles.link}
-        href="https://sixredleaf.com/delivery"
+        href={srl.href}
         target="_blank"
         rel="sponsored noopener noreferrer"
         aria-label="SixRedLeaf Smoke Shop - Native Smoke Delivery (Sponsored)"
@@ -28,7 +31,7 @@ export default function SixRedLeafTopBanner() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             className={styles.desktop}
-            src="/images/sixredleaf-delivery-desktop.webp"
+            src={srl.desktopImage ?? "/images/sixredleaf-delivery-desktop.webp"}
             alt={BANNER_ALT}
             width={1440}
             height={480}
@@ -36,7 +39,7 @@ export default function SixRedLeafTopBanner() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             className={styles.mobile}
-            src="/images/sixredleaf-delivery-mobile.webp"
+            src={srl.mobileImage ?? "/images/sixredleaf-delivery-mobile.webp"}
             alt={BANNER_ALT}
             width={800}
             height={800}
