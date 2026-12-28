@@ -4,7 +4,12 @@ import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import CigaretteSeasonalNotice from "../components/CigaretteSeasonalNotice";
 import CigaretteUnavailable from "../components/CigaretteUnavailable";
+import SafeImage from "../components/SafeImage";
 import { getCigaretteSnapshot, toPublicCigaretteState } from "../lib/cigaretteFeed";
+import { isCigaretteItemHidden } from "../lib/cigaretteCatalog";
+import { getLiveMenu } from "../lib/liveMenu";
+import { getItemPriceDisplay } from "../lib/itemPricing";
+import type { ItemProduct } from "../lib/products";
 import {
   NATIVE_CIGARETTE_FAQS,
   STORE,
@@ -18,12 +23,15 @@ import {
 } from "../lib/storeIdentity";
 import SccParityHub from "../components/SccParityHub";
 import styles from "../visit/visit.module.css";
+import gridStyles from "./page.module.css";
 
 const canonical = `${STORE.baseUrl}${STORE.nativeCigarettesPath}`;
 const pageTitle = "Native Cigarettes on Jane Street in York | After Dark Cannabis";
 const pageH1 = "Native Cigarettes on Jane Street in York";
 const pageDescription =
   "Native cigarettes at After Dark, 1664 Jane Street, York, ON M9N 2S1. Walk-in neighbourhood guide — live brands on /items/cigarettes. Call +1 (437) 524-9344. Adults 19+.";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: { absolute: pageTitle },
@@ -69,10 +77,32 @@ const pageSchema = {
   ],
 };
 
+function isCigaretteCategory(category: string | undefined) {
+  const value = String(category || "").trim().toUpperCase();
+  return value === "CIGARETTE" || value === "CIGARETTES";
+}
+
+async function loadLiveCigaretteCards(showWeb: boolean): Promise<ItemProduct[]> {
+  try {
+    const { items } = await getLiveMenu();
+    return items.filter(
+      (item) => isCigaretteCategory(item.category) && !isCigaretteItemHidden(item, showWeb),
+    );
+  } catch {
+    return [];
+  }
+}
+
 export default async function NativeCigarettesYorkPage() {
-  if (!toPublicCigaretteState(await getCigaretteSnapshot()).web) {
+  const [cigaretteSnapshot, liveCards] = await Promise.all([
+    getCigaretteSnapshot(),
+    loadLiveCigaretteCards(true),
+  ]);
+  const showWeb = toPublicCigaretteState(cigaretteSnapshot).web;
+  if (!showWeb) {
     return <><Navbar /><main><CigaretteUnavailable /></main><Footer /></>;
   }
+  const cigaretteItems = liveCards.filter((item) => !isCigaretteItemHidden(item, showWeb));
   return (
     <>
       <script
@@ -121,6 +151,75 @@ export default async function NativeCigarettesYorkPage() {
             <Link href="/visit">How to reach Jane Street</Link>
             <Link href={STORE.storePagePath}>York weed dispensary</Link>
           </div>
+        </section>
+
+        <section className={gridStyles.gridSection} aria-labelledby="live-cigarette-grid-heading">
+          <h2 id="live-cigarette-grid-heading">Live cigarette packs and cartons</h2>
+          <p>
+            These cards come from After Dark&apos;s current live cigarette menu, the same feed as{" "}
+            <Link href="/items/cigarettes">/items/cigarettes</Link>. Open a card for the listed
+            name and price. Packs and cartons only.
+          </p>
+          {cigaretteItems.length > 0 ? (
+            <div className={gridStyles.grid}>
+              {cigaretteItems.map((item) => {
+                const itemPrice = getItemPriceDisplay(item.price, item.sku);
+                return (
+                  <Link
+                    key={`${item.sku}-${item.slug}-${item.name}`}
+                    href={`/item/${item.slug}`}
+                    className={gridStyles.card}
+                  >
+                    <span className={gridStyles.cardMedia}>
+                      {item.image ? (
+                        <SafeImage src={item.image} alt={item.name} loading="lazy" className={gridStyles.cardImg} />
+                      ) : (
+                        <span className={gridStyles.cardPlaceholder}>{item.name.slice(0, 1)}</span>
+                      )}
+                    </span>
+                    <span className={gridStyles.cardBody}>
+                      <strong className={gridStyles.cardName}>{item.name}</strong>
+                      <span className={gridStyles.cardPrice}>
+                        {itemPrice.display || "See live menu"}
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <p className={gridStyles.fallback}>
+              The live cigarette menu is empty or unavailable right now.{" "}
+              <Link href="/items/cigarettes">Check the cigarette category</Link>.
+            </p>
+          )}
+        </section>
+
+        <section aria-labelledby="packs-cartons-heading">
+          <h2 id="packs-cartons-heading">Packs &amp; cartons + local visit details</h2>
+          <p>
+            After Dark Cannabis sells Native cigarettes as sealed packs and cartons only. Loose
+            or single cigarettes are not sold. Confirm the current pack or carton listing on the
+            live menu before you travel. Adults 19+ with valid government photo ID.
+          </p>
+          <p>
+            <strong>{STORE.name}</strong>
+            <br />
+            1664 Jane Street, York, ON M9N 2S1
+            <br />
+            Open 24 hours daily
+            <br />
+            <a href={STORE.phoneTel}>{STORE.phoneDisplay}</a>
+          </p>
+          <p>
+            Walk-in shopping is at this Jane Street door, just south of Lawrence Avenue West in
+            York. Weston and Mount Dennis visitors use the same counter. Bus and parking notes
+            are on <Link href="/visit">how to reach Jane Street</Link>. York cannabis delivery is
+            a separate dispatcher service on{" "}
+            <Link href={STORE.cannabisDeliveryPath}>York cannabis delivery</Link>. The dispatcher
+            confirms the address, and overnight drop-off is not listed. Cigarette packs and cartons
+            are sold at the Jane Street walk-in.
+          </p>
         </section>
 
         <section>
@@ -237,10 +336,10 @@ export default async function NativeCigarettesYorkPage() {
           <h2>FAQ: Native cigarettes York / Jane Street</h2>
           <div className={styles.faqList}>
             {NATIVE_CIGARETTE_FAQS.map((faq) => (
-              <article key={faq.q} className={styles.faqItem}>
-                <h3>{faq.q}</h3>
+              <details key={faq.q} className={styles.faqItem}>
+                <summary>{faq.q}</summary>
                 <p>{faq.a}</p>
-              </article>
+              </details>
             ))}
           </div>
         </section>

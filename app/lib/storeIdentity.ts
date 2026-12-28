@@ -299,6 +299,26 @@ export const NATIVE_CIGARETTE_FAQS: StoreFaq[] = [
     q: "Do I need ID to buy cigarettes at After Dark?",
     a: "Yes. Adults 19+ with valid government photo ID. The same rule applies overnight as at noon.",
   },
+  {
+    q: "Does After Dark sell loose or single cigarettes on Jane Street in York?",
+    a: "No. After Dark Cannabis at 1664 Jane Street, York sells Native cigarettes as sealed packs and cartons only. Loose or single cigarettes are not sold. Adults 19+ need valid government photo ID.",
+  },
+  {
+    q: "Is the Jane Street counter at 1664 Jane Street open 24 hours for packs and cartons?",
+    a: "Yes. After Dark Cannabis at 1664 Jane Street, York, ON M9N 2S1, just south of Lawrence Avenue West, is open 24 hours daily. Walk in any time with valid government photo ID. Adults 19+.",
+  },
+  {
+    q: "Where do live cigarette pack and carton prices on this York page come from?",
+    a: "Product names, photos, and prices on this page come from the store's live cigarette menu. A listed pack or carton is a browsing aid, not a hold. Open a card, check /items/cigarettes, or call +1 (437) 524-9344.",
+  },
+  {
+    q: "Do I need ID to buy Native cigarette packs near Jane and Lawrence?",
+    a: "Yes. After Dark Cannabis is for adults 19+ with valid government photo ID. Bring ID for every walk-in at 1664 Jane Street, including overnight visits.",
+  },
+  {
+    q: "Can I walk in from Jane and Lawrence, and is cigarette delivery available in York?",
+    a: "Walk in at 1664 Jane Street, York, ON M9N 2S1, just south of Lawrence Avenue West. The 35 Jane bus and street-parking notes are on /visit. The counter is open 24 hours daily. York cannabis delivery is a separate dispatcher service on /cannabis-delivery-york; the dispatcher confirms the address, and overnight drop-off is not listed. Cigarette packs and cartons are sold at the Jane Street walk-in. Call +1 (437) 524-9344. Adults 19+.",
+  },
 ];
 
 /** Visible /nicotine-vape-york FAQs — keep in sync with that page's FAQPage JSON-LD. */
